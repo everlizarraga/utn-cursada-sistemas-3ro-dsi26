@@ -1,0 +1,289 @@
+@startuml
+
+class Donante {
+-id:Long
+-humana: DatosPersonaHumana
+-juridica: DatosPersonaJuridica
+-tipoDonante: TipoPersona
+-mediosDeContacto: MedioDeContacto[]
+-medioDeContactoPreferido: MedioDeContacto
++agregarMedioDeContacto(MedioDeContacto): void
++seleccionarMedioDeContactoPreferido(MedioDeContacto): void
+}
+
+Donante --> DatosPersonaHumana
+Donante --> DatosPersonaJuridica
+Donante --> TipoPersona
+Donante "1" --> "*" MedioDeContacto
+
+enum TipoPersona {
+HUMANA,
+JURIDICA
+}
+
+class DatosPersonaHumana {
+-nombre: String
+-apellido: String
+-fechaDeNacimiento: Date
+-genero: Genero
+-numeroDeDocumento: String
+-direccion: Direccion
+-donaciones: Donacion[]
++agregarDonacion(Donacion): void
+}
+
+class DatosPersonaJuridica {
+-razonSocial: String
+-tipo: TipoPersonaJuridica
+-rubro: String
+-representantes: Representante[]
++agregarRepresentante(Representante): void
+-donaciones: Donacion[]
++agregarDonacion(Donacion): void
+}
+
+enum Genero {
+MASCULINO
+FEMENINO
+OTRO
+}
+
+DatosPersonaHumana "1"--> "*" DonacionEntrante: hacen
+DatosPersonaJuridica "1"--> "*" DonacionEntrante: hacen
+
+enum TipoPersonaJuridica{
+  GUBERNAMENTAL,
+  ONG,
+  EMPRESA,
+  INSTITUCION
+}
+
+class Representante {
+-nombre: String
+-apellido: String
+-email: MedioDeContacto
+}
+
+Representante -> MedioDeContacto
+
+class Direccion {
+-calle: String
+-altura: Int
+-localidad: String
+- latitud: Long
+- longitud: Long
+}
+
+DatosPersonaHumana -> Direccion
+DatosPersonaHumana --> Genero
+DatosPersonaJuridica -> TipoPersonaJuridica
+DatosPersonaJuridica --> Representante: tiene
+
+class MedioDeContacto {
+-valor: String
+-tipo: TipoMedioDeContacto
+}
+
+enum TipoMedioDeContacto {
+ SMS
+ Email
+ Telefono
+}
+
+MedioDeContacto --> TipoMedioDeContacto
+
+class DonacionEntrante {
+- donante: Donante
+- fechaDeCreacion: LocalDate
+- descripcion: String
+- bienes: Bien[]
+}
+
+DonacionEntrante "1" ..> "1" Segmentador: usa
+Segmentador "1" --> "*" DonacionSaliente: genera
+DonacionSaliente "1" --> "1" Necesidad: satisface
+
+class Segmentador {
++segmentarDonacionEntrante(DonacionEntrante): DonacionSaliente[]
+}
+
+class DonacionSaliente {
+- donacionPadre: DonacionEntrante
+- subCategoria: SubCategoria
+- bienes: Bien[]
+- necesidadQueSatisface: Long
+- estado: EstadoDeDonacion
+- fechaDeCreacion: LocalDate
+- fechaDeAsignacion: LocalDate
+- historialDeCambios: EstadoDeDonacion[]
++ asignarNecesidad(Necesidad necesidad): void
++ cambiarEstadoDeDonacion(EstadoDeDonacion estado): void
++ obtenerPesoOVolumenTotal(): Double
++ getTipoUnidadBien(): TipoUnidadBien
+}
+
+DonacionSaliente --> EstadoDeDonacion
+EstadoDeDonacion --> TipoEstadoDeDonacion
+
+class EstadoDeDonacion {
+- estado: TipoEstadoDeDonacion
+- razon: String
+- fecha: LocalDate
+}
+
+enum TipoEstadoDeDonacion {
+ EN_DEPOSITO
+ ASIGNACION_REALIZADA
+ LISTA_PARA_ENTREGAR
+ EN_TRASLADO
+ ENTREGADA
+ ENTREGA_FALLIDA
+ VENCIDA
+}
+
+class EmparejamientoDeAsignacionScheduler <<Cron>> {}
+
+EmparejamientoDeAsignacionScheduler ..> Asignador : Corre el
+
+DonacionSaliente .> Asignador : Emparejada por
+Necesidad .> Asignador : Emparejada por
+
+class Asignador {
+-algoritmosAsignadores: AlgoritmoAsignacion[]
++obtenerRankingNecesidades(donacion DonacionSaliente , listaNecesidades: Necesidad[]): Ranking
+}
+
+Asignador ---> AlgoritmoAsignacion
+
+interface AlgoritmoAsignacion {
++buscarMatches(Donacion d, List<EntidadBeneficiaria> lista): List<EntidadBeneficiaria>
+}
+
+class AlgoritmoCompatibilidad implements AlgoritmoAsignacion {
++buscarMatches(Donacion d, List<EntidadBeneficiaria> lista): List<EntidadBeneficiaria>
+}
+
+class AlgoritmoPrioridadSubatendido implements AlgoritmoAsignacion {
++buscarMatches(Donacion d, List<EntidadBeneficiaria> lista): List<EntidadBeneficiaria>
+}
+
+class Bien {
+- nombre: String
+- descripcion: String
+- foto: Foto
+- subCategoria: SubCategoria
+- cantidad: int
+- unidad: Unidad
+- fechaDeVencimiento: Date
+- usado: boolean
++ esPerecedero(): boolean
++ esReutilizable(): boolean
++factorUnitario(TipoUnidadBien unidad): double
++obtenerTotal(): double
+}
+
+Bien --> Foto
+Bien --> Unidad
+
+class Foto {
+-url: String
+-fechaDeCreacion: Date
+-descripcion: String
+}
+
+class SubCategoria {
+-nombre: String
+-categoria: Categoria
+}
+
+class Categoria {
+-nombre:String
+}
+
+class Unidad {
+-pesoKg: double
+-volumenM3: double
+-tipoUnidadBien: TipoUnidadBien
+}
+
+enum TipoUnidadBien {
+ KILOGRAMO
+ LITRO
+ UNIDAD
+}
+
+DonacionEntrante --> Bien
+DonacionSaliente --> Bien
+Bien --> SubCategoria
+SubCategoria -> Categoria
+Bien --> TipoUnidadBien
+
+' lado del beneficiario
+
+class EntidadBeneficiaria {
+- razonSocial: String
+- direccion: Direccion
+- numeroTelefono: MedioDeContacto
+- representantes: Representante[]
+- donacionesRecibidas: DonacionSaliente[]
++asignarRepresentante(Representante): void
+}
+
+EntidadBeneficiaria --> Direccion
+EntidadBeneficiaria --> MedioDeContacto
+EntidadBeneficiaria ---> Representante: tiene
+EntidadBeneficiaria --> Necesidad: tiene
+
+class Necesidad {
+- beneficiario: EntidadBeneficiaria
+- subCategoria: SubCategoria
+- cantidadRequerida: double
+- cantidadAsignada: double
+- descripcion: String
+- bienes: Bien[]
+- fechaDeCreacion: Date
+- tipo: TipoDeNecesidad
+- periodo: Periodo
+- satisfecha: boolean
+- tipoUnidad: TipoUnidadBien
++ registrarDonacion(DonacionSaliente): void
++ esValida(): boolean
+- calcularSatisfecha(): void
+}
+
+Necesidad --> TipoDeNecesidad
+Necesidad --> TipoUnidadBien
+Necesidad ..> DonacionSaliente
+
+enum TipoDeNecesidad {
+Recurrente
+Extraordinaria
+}
+
+class Periodo {
+valor: TipoPeriodo
+fechaDeInicio: Date
+}
+
+Necesidad --> Periodo
+Necesidad --> SubCategoria
+Necesidad --> Bien
+Periodo --> TipoPeriodo
+
+enum TipoPeriodo {
+MENSUAL
+SEMANAL
+}
+
+interface ImportadorDatos {
++importar(MultipartFile file): Donantes[]
++procesaExtension(String extension): boolean
+}
+
+class ImportadorCSV implements ImportadorDatos {
++importar(MultipartFile file): Donantes[]
++procesaExtension(String extension): boolean
+}
+
+ImportadorDatos ...> Donante : crea
+@enduml

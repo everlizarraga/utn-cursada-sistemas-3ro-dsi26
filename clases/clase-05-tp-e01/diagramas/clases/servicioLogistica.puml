@@ -1,0 +1,90 @@
+@startuml
+class Camion {
+-patente: String
+-capacidadVolumen: double /' m^3 '/
+-altura: double /' m '/
+-capacidadCarga: double /' kg '/
+-estado: TipoEstadoCamion
+-posicion:Posicion
+}
+
+class Posicion {
+ -latitud: Double
+ -longitud: Double
+}
+
+Camion -> TipoEstadoCamion
+Camion --> Posicion
+
+enum TipoEstadoCamion {
+EN_DEPOSITO
+EN_VIAJE
+}
+
+class GeneradorRutas {
++generarRutas(DonacionSaliente donaciones, Camion[] camiones): Ruta[]
+}
+
+GeneradorRutas --> Ruta : devuelve
+GeneradorRutas ..> Camion : conoce
+
+class Ruta {
+-choferId: String
+-patenteCamion: String
+-entregas: Entrega[]
+-fechaInicio: LocalDateTime
++estado(): TipoEstadoRuta
++iniciarRuta(): void
+}
+
+Ruta -> TipoEstadoRuta
+Ruta ---> Entrega
+Ruta ..> Chofer
+Ruta ..> Camion
+
+enum TipoEstadoRuta {
+EN_ESPERA,
+EN_CURSO,
+FINALIZADA
+}
+
+class Entrega {
+-fechaCreacion: LocalDateTime
+-direccion: Direccion
+-bienes: Bien[]
+-estadoEntrega: EstadoEntrega
+}
+
+Entrega -> EstadoEntrega
+Entrega --> Direccion
+
+enum EstadoEntrega {
+PENDIENTE
+ASIGNADA
+EN_TRASLADO
+ENTREGADA
+NO_RECIBIDA
+}
+
+class Chofer {
+-nombre: String
+-correo: String
+-estado: TipoEstadoChofer
+}
+
+enum TipoEstadoChofer {
+DISPONIBLE,
+ASIGNADO
+}
+
+Chofer -> TipoEstadoChofer
+
+class Direccion {
+-calle: String
+-altura: int
+-localidad: String
+-latitud: Long
+-longitud: Long
+}
+
+@enduml

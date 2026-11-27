@@ -1,0 +1,38 @@
+@startuml
+left to right direction
+:donante: as d
+:beneficiario: as b
+:administrador: as a
+:visitante: as v
+
+v --> (registrarse)
+
+(registrarse) <.. "<extends>" (enviar notificacion)
+v --> (iniciar sesion)
+v --> (ver info legal/privacidad)
+v --> (ver mapa de donaciones entregadas)
+(ver mapa de donaciones entregadas) <.. "<extends>" (visualizar fotos de donaciones)
+
+
+d --> (iniciar sesion)
+d --> (filtrar donaciones)
+d --> (navegar entidades beneficiarias)
+b --> (seguir entrega realizada en mapa)
+
+d --> (consultar incentivos)
+
+b --> (iniciar sesion)
+b --> (registrar necesidad)
+b --> (ver estado de necesidad)
+d --> (seguir entrega a recibir en mapa)
+
+a --> (iniciar sesion)
+a --> (registrar donantes)
+a --> (registrar donacion)
+a --> (actualizar estado de donacion)
+a --> (asignar donacion pendiente)
+a --> (administrar camiones)
+a --> (visualizar rankings)
+a --> (importar donantes por csv)
+
+@enduml

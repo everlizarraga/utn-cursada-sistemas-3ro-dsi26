@@ -1,0 +1,170 @@
+@startuml
+class Donante {
+    - id: String
+    - nombre: String
+    - categoria: CategoriaDonante
+    - misionActiva: ProgresoMision
+    - insignias: List<InsigniaObtenida>
+    - historialMisiones: List<MisionCompletada>
+    - historialDonaciones: List<Donacion>
+
+    + registrarDonacion(donacion: Donacion)
+    + cambiarCategoria()
+    + cantMisionesCumplidas(mes: YearMonth)
+}
+
+class Metricas {
+    - donanteId : String
+    - totalDonaciones: Integer
+    - totalBienesDonados: Integer
+    - totalEntidadesAyudadas: Integer
+    - totalMisionesCompletadas: Integer
+    - totalInsigniasObtenidas: Integer
+    - ultimaActualizacion: LocalDate
+}
+
+class CategoriaDonante {
+    - tipo: TipoCategoria
+    - misiones: List<Mision>
+    - siguienteCategoria: CategoriaDonante
+
+    + obtenerPrimeraMision(): Mision
+    + obtenerSiguienteMision(mision: Mision): Mision
+    + siguienteCategoria(): CategoriaDonante
+    + estaTerminada(historialMisiones : <MisionCompletada>) : boolean
+}
+
+enum TipoCategoria {
+    COLABORADOR
+    SOSTENEDOR
+    TRANSFORMADOR
+}
+
+class Mision {
+    - nombre: String
+    - descripcion: String
+    - insignia: Insignia
+    - tipoMision: TipoMision
+
+    + calcularProgreso(donaciones : List<Donacion>): double
+    + estaCompleta(donaciones : List<Donacion>): boolean
+}
+
+interface TipoMision {
+    + recalcularProgreso(donaciones : List<Donacion>)
+    + estaCompleta(donaciones : List<Donacion>): boolean
+}
+
+class Racha{
+    - objetivoMeses: Integer
+}
+class Completitud{
+    - categoriasACompletar: List<Categoria>
+}
+class HabilDonador{
+    - cantidadBienesObjetivo: Integer
+}
+class DonacionesExitosas{
+    - objetivoDonaciones: Integer
+}
+
+class ProgresoMision {
+    - mision: Mision
+    - progresoActual: Integer
+
+    + recalcularProgreso(donaciones : List<Donacion>)
+    + estaCompleta(donaciones : List<Donacion>)
+}
+
+class Insignia {
+    - nombre: String
+    - descripcion: String
+    - imagenUrl: String
+}
+
+class InsigniaObtenida {
+    - insignia: Insignia
+    - visible: boolean
+    - fechaObtencion: LocalDate
+
+    + mostrar()
+    + ocultar()
+}
+
+class MisionCompletada {
+    - mision: Mision
+    - fechaCompletada: LocalDate
+}
+
+class RankingMensual {
+    - mes: YearMonth
+    - posiciones: List<PosicionRanking>
+
+    + obtenerTop3(): List<PosicionRanking>
+}
+
+class PosicionRanking {
+    - posicion: Integer
+    - donante: Donante
+
+    +obtenerMisionesCumplidas():Long
+}
+
+class GeneradorRanking{
+    +generarRanking(donantes: List<Donante>, mes: YearMonth): RankingMensual
+}
+
+class Donacion {
+    - id: String
+    - fecha: LocalDate
+    - categoria: CategoriaDonacion
+    - cantidadBienes: Integer
+    - entregada: boolean
+
+    + fueExitosa(): boolean
+}
+
+enum CategoriaDonacion {
+    ROPA
+    ALIMENTOS
+    JUGUETES
+    MUEBLES
+    ELECTRODOMESTICOS
+}
+
+TipoMision <|.. Racha
+TipoMision <|.. Completitud
+TipoMision <|.. HabilDonador
+TipoMision <|.. DonacionesExitosas
+
+
+Donante --> CategoriaDonante
+Donante --> ProgresoMision
+Donante --> InsigniaObtenida
+Donante --> MisionCompletada
+ Metricas "Se Construyen a base del"..> Donante
+
+CategoriaDonante --> Mision
+CategoriaDonante --> CategoriaDonante
+CategoriaDonante --> TipoCategoria
+
+Mision --> TipoMision
+Mision --> Insignia
+
+ProgresoMision --> Mision
+
+InsigniaObtenida --> Insignia
+
+MisionCompletada --> Mision
+
+GeneradorRanking --> RankingMensual
+
+RankingMensual --> PosicionRanking
+
+PosicionRanking --> Donante
+
+Donante ..> Donacion
+TipoMision ..> Donacion
+
+Donacion --> CategoriaDonacion
+@enduml

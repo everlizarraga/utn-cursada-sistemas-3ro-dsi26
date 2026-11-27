@@ -1,0 +1,155 @@
+@startuml ServicioNotificaciones
+
+enum TipoEvento {
+    INACTIVIDAD
+    DONACION_ASIGNADA_BENEFICIARIO
+    DONACION_ASIGNADA_DONANTE
+    MISION_CUMPLIDA
+    CAMBIO_CATEGORIA
+    INICIO_RUTA
+    DONACION_ENTREGADA
+    DONACION_NO_ENTREGADA
+}
+
+enum TipoDestinatario {
+    DONANTE
+    BENEFICIARIO
+    ADMIN
+}
+
+enum TipoMedio {
+    GMAIL
+    WHATSAPP
+    SMS
+}
+
+enum EstadoNotificacion {
+    PENDIENTE
+    ENVIADA
+    FALLIDA
+}
+
+class MedioContacto {
+    - tipo: TipoMedio
+    - valor: String
+    - esFavorito: boolean
+}
+
+class DestinatarioContacto {
+    - id: Long
+    - userId: String
+    - nombre: String
+    - medios: List<MedioContacto>
+    - tipo: TipoDestinatario
+    + getFavorito(): MedioContacto
+}
+
+class Mensaje {
+    - destinatarioId: Long
+    - contenidoPorMedio: Map<TipoMedio, String>
+}
+
+class Notificacion {
+    - id: UUID
+    - tipoEvento: TipoEvento
+    - destinatarioId: Long
+    - contenidoPorMedio: Map<TipoMedio, String>
+    - mediosCandidatos: List<MedioContacto>
+    - estado: EstadoNotificacion
+    - fechaCreacion: LocalDateTimef
+    - fechaEnvio: LocalDateTime
+}
+
+class PedidoNotificacion {
+    - evento: TipoEvento
+    - destinatarioId: Long
+    - payload: Map<String, Object>
+}
+
+interface ArmadorMensaje {
+    + armarMensaje(tipoEvento: TipoEvento, payload: Map<String, Object>, destinatarios: List<Long>): List<Mensaje>
+}
+
+class ArmadorThymeleafImpl implements ArmadorMensaje {
+    - templateEngine: TemplateEngine
+    + armarMensaje(tipoEvento: TipoEvento, payload: Map<String, Object>, destinatarios: List<Long>): List<Mensaje>
+}
+
+interface GeneradorNotificacion {
+    + generar(pedido: PedidoNotificacion, mensajes: List<Mensaje>, contactos: List<Long>): List<Notificacion>
+}
+
+class GeneradorNotificacionImpl implements GeneradorNotificacion {
+    + generar(pedido: PedidoNotificacion, mensajes: List<Mensaje>, contactos: List<DestinatarioContacto>): List<Notificacion>
+}
+
+interface EnviadorNotificacion {
+    + enviarTodas(notificaciones: List<Notificacion>)
+}
+
+class EnviadorNotificacionImpl implements EnviadorNotificacion {
+    - adapters: Map<TipoMedio, EnviadorMedio>
+    + enviarTodas(notificaciones: List<Notificacion>)
+}
+
+interface EnviadorMedio {
+    + getTipo(): TipoMedio
+    + enviar(valorContacto: String, contenido: String)
+}
+
+class EnviadorGmailAdapter implements EnviadorMedio {
+    - mailSender: JavaMailSender
+    + getTipo(): TipoMedio
+    + enviar(valorContacto: String, contenido: String)
+}
+
+class EnviadorWhatsappAdapter implements EnviadorMedio {
+    - whatsappFrom: String
+    - twilioConfigurado: boolean
+    + getTipo(): TipoMedio
+    + enviar(valorContacto: String, contenido: String)
+}
+
+class EnviadorSmsAdapter implements EnviadorMedio {
+    - smsFrom: String
+    - twilioConfigurado: boolean
+    + getTipo(): TipoMedio
+    + enviar(valorContacto: String, contenido: String)
+}
+
+class JavaMailSender
+class Message <<Twilio SDK>>
+
+class NotificacionFacade {
+    + procesar(pedido: PedidoNotificacion, contactos: List<DestinatarioContacto>)
+}
+
+' Relaciones
+DestinatarioContacto "1" *-- "*" MedioContacto : medios
+DestinatarioContacto -> TipoDestinatario
+
+Notificacion "1" *-- "*" MedioContacto : mediosCandidatos
+Notificacion --> TipoEvento
+Notificacion --> EstadoNotificacion
+
+MedioContacto --> TipoMedio
+
+NotificacionFacade --> PedidoNotificacion
+NotificacionFacade ..> DestinatarioContacto : usa
+NotificacionFacade ..> ArmadorMensaje : usa
+NotificacionFacade ..> GeneradorNotificacion : usa
+NotificacionFacade ..> EnviadorNotificacion : usa
+
+ArmadorMensaje ..> Mensaje
+ArmadorMensaje ..> DestinatarioContacto
+GeneradorNotificacion ..> Notificacion
+GeneradorNotificacion ..> Mensaje
+GeneradorNotificacion ..> DestinatarioContacto
+EnviadorNotificacion ..> Notificacion
+
+EnviadorNotificacionImpl --> EnviadorMedio : usa (por TipoMedio)
+EnviadorGmailAdapter --> JavaMailSender
+EnviadorWhatsappAdapter ..> Message
+EnviadorSmsAdapter ..> Message
+
+@enduml
